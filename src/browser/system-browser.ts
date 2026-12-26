@@ -2840,8 +2840,13 @@ export function extraerDetalleWallapopDeNextData(
     typeof item?.modifiedDate === "number" && Number.isFinite(item.modifiedDate)
       ? new Date(item.modifiedDate).toISOString()
       : null;
+  const rawCreation = item?.creationDate ?? item?.createdDate;
+  const fechaCreacionIso =
+    typeof rawCreation === "number" && Number.isFinite(rawCreation)
+      ? new Date(rawCreation).toISOString()
+      : null;
   const fechaPublicacion =
-    limpiarTextoBreve(fechaMatch?.[1], 80) ?? fechaModIso;
+    fechaCreacionIso ?? limpiarTextoBreve(fechaMatch?.[1], 80) ?? fechaModIso;
 
   const nextImgs: string[] = [];
   if (Array.isArray(item?.images)) {
@@ -2875,6 +2880,17 @@ export function extraerDetalleWallapopDeNextData(
     ),
   ).slice(0, 8);
 
+  const vistas =
+    typeof item?.views === "number" && Number.isInteger(item.views) && item.views >= 0
+      ? item.views
+      : null;
+  const favoritos =
+    typeof item?.favorites === "number" &&
+    Number.isInteger(item.favorites) &&
+    item.favorites >= 0
+      ? item.favorites
+      : null;
+
   return {
     anuncio: {
       mercado: "wallapop",
@@ -2888,11 +2904,14 @@ export function extraerDetalleWallapopDeNextData(
       estado,
       ubicacion,
       fecha_publicacion: fechaPublicacion,
+      ...(fechaModIso ? { fecha_modificacion: fechaModIso } : {}),
       vendedor,
       descripcion,
       imagen_url: imagenes[0] ?? null,
       imagenes,
       reservado,
+      ...(vistas !== null ? { vistas } : {}),
+      ...(favoritos !== null ? { favoritos } : {}),
       vendedor_valoracion: vendedorValoracion,
       vendedor_opiniones: vendedorOpiniones,
       garantia: null,
