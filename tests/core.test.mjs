@@ -549,3 +549,58 @@ describe("recogida con vendedores de otro país", () => {
     assert.match(it.en_persona.detalle, /sin recogida/);
   });
 });
+
+describe("campos opcionales de interés, edición y promocionado", () => {
+  it("omite las claves cuando no aplican y las conserva al fusionar y deduplicar lotes", async () => {
+    const { fusionarConDatosPrevios, guardarLote } = await import("../dist/core/index.js");
+    const sinOpcionales = ListingSchema.parse({
+      mercado: "cashconverters",
+      id: "cc-1",
+      url: "https://www.cashconverters.es/es/es/segunda-mano/CC1.html",
+      titulo: "Kindle Paperwhite",
+      precio_eur: 90,
+    });
+    assert.equal("vistas" in sinOpcionales, false);
+    assert.equal("favoritos" in sinOpcionales, false);
+    assert.equal("fecha_modificacion" in sinOpcionales, false);
+    assert.equal("promocionado" in sinOpcionales, false);
+
+    assert.throws(() => ListingSchema.parse({ ...sinOpcionales, vistas: -1 }));
+    assert.throws(() => ListingSchema.parse({ ...sinOpcionales, favoritos: 1.5 }));
+
+    const busquedaVinted = makeListing({
+      mercado: "vinted",
+      id: "vi-1",
+      url: "https://www.vinted.es/items/1-kindle",
+      favoritos: 14,
+      promocionado: true,
+      fecha_modificacion: "2026-12-20T10:00:00.000Z",
+    });
+    const fichaVinted = makeListing({
+      mercado: "vinted",
+      id: "vi-1",
+      url: "https://www.vinted.es/items/1-kindle",
+    });
+    const fusionado = fusionarConDatosPrevios(fichaVinted, busquedaVinted);
+    assert.equal(fusionado.favoritos, 14);
+    assert.equal(fusionado.promocionado, true);
+    assert.equal(fusionado.fecha_modificacion, "2026-12-20T10:00:00.000Z");
+
+    const lote = guardarLote(
+      [
+        busquedaVinted,
+        makeListing({
+          mercado: "vinted",
+          id: "vi-1",
+          url: "https://www.vinted.es/items/1-kindle",
+          vistas: 0,
+        }),
+      ],
+      { producto: "Kindle" },
+    );
+    assert.equal(lote.anuncios.length, 1);
+    assert.equal(lote.anuncios[0].vistas, 0);
+    assert.equal(lote.anuncios[0].favoritos, 14);
+    assert.equal(lote.anuncios[0].promocionado, true);
+  });
+});
