@@ -77,7 +77,7 @@ function importeEur(v: unknown): number | null {
   return importe(v2.amount);
 }
 
-function fechaIso(v: unknown): string | null {
+export function fechaIso(v: unknown): string | null {
   const v2 = definido(v);
   let ms: number | null = null;
   if (typeof v2 === "number" && Number.isFinite(v2)) {
@@ -227,7 +227,6 @@ export function parsearRespuestaJsonWallapop(json: unknown): Listing[] {
       (bandera(it.has_warranty) === true ? "Con garantía (según Wallapop)" : null);
 
     const fechaModificacion = fechaIso(it.modified_at ?? it.modifiedAt);
-    const esProfesional = bandera(it.is_top_profile ?? it.isTopProfile);
     const bump = esObj(it.bump) ? (it.bump as Obj) : null;
     const promocionado =
       bump && typeof bump.type === "string" && bump.type.trim() !== ""
@@ -247,7 +246,8 @@ export function parsearRespuestaJsonWallapop(json: unknown): Listing[] {
       ubicacion: ubicacionWallapop(it.location),
       fecha_publicacion: fechaIso(it.created_at ?? it.creation_date),
       ...(fechaModificacion ? { fecha_modificacion: fechaModificacion } : {}),
-      vendedor: esProfesional === true ? "Profesional" : null,
+      // `is_top_profile` es la insignia «Perfil top» (reputación), también en particulares.
+      vendedor: null,
       descripcion,
       imagen_url: imagenes[0] ?? null,
       imagenes,

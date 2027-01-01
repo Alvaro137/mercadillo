@@ -35,6 +35,7 @@ import {
   parsearHtmlMilanuncios,
 } from "../markets/parsers.js";
 import {
+  fechaIso,
   fusionarAnunciosJsonDom,
   iniciarCapturaJsonPasiva,
   type CapturaJsonPasiva,
@@ -2835,18 +2836,10 @@ export function extraerDetalleWallapopDeNextData(
       ? Math.round(rawScore * 100) / 100
       : null;
 
-  const fechaMatch = dom.bodyText.match(/Editado\s+([^\n]{3,40})/i);
-  const fechaModIso =
-    typeof item?.modifiedDate === "number" && Number.isFinite(item.modifiedDate)
-      ? new Date(item.modifiedDate).toISOString()
-      : null;
-  const rawCreation = item?.creationDate ?? item?.createdDate;
-  const fechaCreacionIso =
-    typeof rawCreation === "number" && Number.isFinite(rawCreation)
-      ? new Date(rawCreation).toISOString()
-      : null;
-  const fechaPublicacion =
-    fechaCreacionIso ?? limpiarTextoBreve(fechaMatch?.[1], 80) ?? fechaModIso;
+  const fechaModIso = fechaIso(item?.modifiedDate);
+  const fechaCreacionIso = fechaIso(item?.creationDate ?? item?.createdDate);
+  // La ficha solo muestra «Editado hace…»: no es la publicación. Si falta, la completa la búsqueda.
+  const fechaPublicacion = fechaCreacionIso;
 
   const nextImgs: string[] = [];
   if (Array.isArray(item?.images)) {

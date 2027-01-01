@@ -551,7 +551,7 @@ describe("recogida con vendedores de otro país", () => {
 });
 
 describe("campos opcionales de interés, edición y promocionado", () => {
-  it("omite las claves cuando no aplican y las conserva al fusionar y deduplicar lotes", async () => {
+  it("omite las claves cuando no aplican y las conserva al fusionar y deduplicar lotes", async (t) => {
     const { fusionarConDatosPrevios, guardarLote } = await import("../dist/core/index.js");
     const sinOpcionales = ListingSchema.parse({
       mercado: "cashconverters",
@@ -586,6 +586,15 @@ describe("campos opcionales de interés, edición y promocionado", () => {
     assert.equal(fusionado.promocionado, true);
     assert.equal(fusionado.fecha_modificacion, "2026-12-20T10:00:00.000Z");
 
+    // Sesión temporal: sin esto el lote de prueba acaba en ~/.mercadillo/sesion.json.
+    const dirSesion = fs.mkdtempSync(path.join(os.tmpdir(), "mercadillo-opc-"));
+    const sesionPrevia = process.env.MERCADILLO_SESSION_FILE;
+    process.env.MERCADILLO_SESSION_FILE = path.join(dirSesion, "sesion.json");
+    t.after(() => {
+      if (sesionPrevia === undefined) delete process.env.MERCADILLO_SESSION_FILE;
+      else process.env.MERCADILLO_SESSION_FILE = sesionPrevia;
+      fs.rmSync(dirSesion, { recursive: true, force: true });
+    });
     const lote = guardarLote(
       [
         busquedaVinted,

@@ -532,12 +532,12 @@ describe("exclusiones de búsqueda con descripción rica de Wallapop", () => {
   });
 });
 
-describe("fecha de edición, promocionado, favoritos y vendedor PRO en búsqueda", () => {
+describe("fecha de edición, promocionado, favoritos en búsqueda", () => {
   it("extrae los campos presentes sin añadir claves nulas ni tocar indice_lote", async () => {
     const { formatearInspeccion } = await import("../dist/cli/formatters.js");
     const wp = parsearRespuestaJsonWallapop(WALLAPOP);
     const pro = porSlug(wp, "nintendo-switch-oled-blanca-1335972685");
-    assert.equal(pro.vendedor, "Profesional");
+    assert.equal(pro.vendedor, null, "«Perfil top» no implica vendedor profesional");
     assert.equal(pro.promocionado, true);
     assert.equal(pro.fecha_modificacion, new Date(1797620753129).toISOString());
     assert.equal("vistas" in pro, false);

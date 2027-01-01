@@ -258,6 +258,16 @@ describe("markets/parsers (search & detail offline fixtures)", () => {
     assert.equal(items[0].fecha_modificacion, "2026-11-25T09:30:00Z");
     // En detalle sin updateDate no añade fecha_modificacion.
     assert.equal("fecha_modificacion" in detail, false);
+    // En detalle con ambas, la renovación no pisa la publicación.
+    const detalleAmbas = parsearDetalleMilanuncios(
+      detailHtml.replace(
+        '\\"publicationDate\\":\\"2026-11-20T09:00:00Z\\"',
+        '$&,\\"updateDate\\":\\"2026-12-20T09:00:00Z\\"',
+      ),
+      "https://www.milanuncios.com/ebooks/kindle-paperwhite-11-gen-16gb-512345678.htm",
+    );
+    assert.equal(detalleAmbas.fecha_publicacion, "2026-11-20T09:00:00Z");
+    assert.equal(detalleAmbas.fecha_modificacion, "2026-12-20T09:00:00Z");
   });
 });
 
@@ -686,6 +696,29 @@ describe("browser/system-browser & inspect image payload guard", () => {
     assert.equal(resMetricas.anuncio.favoritos, 0);
     assert.equal(resMetricas.anuncio.fecha_publicacion, new Date(1790000000000).toISOString());
     assert.equal(resMetricas.anuncio.fecha_modificacion, new Date(1790100000000).toISOString());
+
+    // Ficha real: sin creationDate y con «Editado hace…» en pantalla. No es la publicación.
+    const fichaConFecha = (modifiedDate) =>
+      extraerDetalleWallapopDeNextData(
+        JSON.stringify({
+          props: {
+            pageProps: {
+              item: {
+                title: { original: "Teclado" },
+                price: { cash: { amount: 25 } },
+                modifiedDate,
+              },
+            },
+          },
+        }),
+        idenPro,
+        { h1: "Teclado", bodyText: "Editado hace 1 día\n825\n", imgs: [], jsonLds: [] },
+      ).anuncio;
+    const soloEditado = fichaConFecha(1790100000000);
+    assert.equal(soloEditado.fecha_publicacion, null);
+    assert.equal(soloEditado.fecha_modificacion, new Date(1790100000000).toISOString());
+    // Una fecha fuera de rango se descarta en vez de lanzar RangeError.
+    assert.equal("fecha_modificacion" in fichaConFecha(-1e16), false);
 
     const nextInvalidas = JSON.stringify({
       props: {
